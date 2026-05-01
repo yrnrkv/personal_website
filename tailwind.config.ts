@@ -23,15 +23,14 @@ const config = {
         sans: ["var(--font-sans)", ...fontFamily.sans],
       },
       spacing: {
-        // Custom spacing scale for consistent layout
-        'section-sm': '3rem',    // 48px - Small section spacing
-        'section-md': '4rem',    // 64px - Medium section spacing  
-        'section-lg': '5rem',    // 80px - Large section spacing
-        'section-xl': '6rem',    // 96px - Extra large section spacing
-        'content-sm': '1rem',    // 16px - Small content spacing
-        'content-md': '1.5rem',  // 24px - Medium content spacing
-        'content-lg': '2rem',    // 32px - Large content spacing
-        'container-padding': '1.5rem', // 24px - Standard container padding
+        'section-sm': '3rem',
+        'section-md': '4rem',
+        'section-lg': '5rem',
+        'section-xl': '6rem',
+        'content-sm': '1rem',
+        'content-md': '1.5rem',
+        'content-lg': '2rem',
+        'container-padding': '1.5rem',
       },
       colors: {
         border: "hsl(var(--border))",
@@ -67,6 +66,14 @@ const config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        // Vanilla / warm palette helpers
+        "accent-warm": "#C8860A",
+        "accent-dark": "#7A4F00",
+        "warm-border": "hsl(40 18% 88%)",
+        "warm-surface": "hsl(42 25% 96%)",
+      },
+      boxShadow: {
+        warm: "0 2px 12px rgba(180, 120, 10, 0.08)",
       },
       borderRadius: {
         lg: "var(--radius)",

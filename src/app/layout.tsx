@@ -1,4 +1,3 @@
-import Navbar from "@/components/navbar";
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -6,7 +5,6 @@ import { DATA } from "@/data/resume";
 import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import "./globals.css";
-import "leaflet/dist/leaflet.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(DATA.url),
@@ -44,17 +42,6 @@ export const metadata: Metadata = {
   },
 };
 
-function AmbientBackground() {
-  return (
-    <div className="ambient-bg" aria-hidden="true">
-      <div className="ambient-orb ambient-orb-1" />
-      <div className="ambient-orb ambient-orb-2" />
-      <div className="ambient-orb ambient-orb-3" />
-      <div className="ambient-orb ambient-orb-4" />
-    </div>
-  );
-}
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -69,11 +56,9 @@ export default function RootLayout({
       >
         <ThemeProvider attribute="class" defaultTheme="light">
           <TooltipProvider delayDuration={0}>
-            <AmbientBackground />
-            <div className="relative z-10 max-w-3xl mx-auto px-container-padding">
+            <div className="max-w-2xl mx-auto px-4">
               {children}
             </div>
-            <Navbar />
           </TooltipProvider>
         </ThemeProvider>
       </body>

@@ -1,256 +1,365 @@
 "use client";
 
 import { useState } from "react";
-import dynamic from "next/dynamic";
-import { ChevronDown } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-
-const TechStack = dynamic(() => import("@/components/tech-stack").then(mod => mod.TechStack), { ssr: false });
-const TimelineItem = dynamic(() => import("@/components/resume-card").then(mod => mod.TimelineItem), { ssr: false });
-const ContactOrbiting = dynamic(() => import("@/components/contact-orbiting").then(mod => mod.ContactOrbiting), { ssr: false });
-const ContactForm = dynamic(() => import("@/components/contact-form").then(mod => mod.ContactForm), { ssr: false });
-
-const BlurFade = dynamic(() => import("@/components/magicui/blur-fade").then(mod => mod.default), { ssr: false });
-const BlurFadeText = dynamic(() => import("@/components/magicui/blur-fade-text").then(mod => mod.default), { ssr: false });
-const ProjectCard = dynamic(() => import("@/components/project-card").then(mod => mod.ProjectCard), { ssr: false });
-const ResumeCard = dynamic(() => import("@/components/resume-card").then(mod => mod.ResumeCard), { ssr: false });
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { DATA } from "@/data/resume";
+import { Mail, Phone, Github, Linkedin, ChevronDown, ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
 
-const BLUR_FADE_DELAY = 0.04;
+type Section = "about" | "education" | "experience" | "projects" | "awards" | "skills" | "contact";
 
-// Glassmorphism Bento Card Component
-function GlassCard({ children, className = "", delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
+const NAV_ITEMS: { id: Section; label: string }[] = [
+  { id: "about", label: "About" },
+  { id: "education", label: "Education" },
+  { id: "experience", label: "Experience" },
+  { id: "projects", label: "Projects" },
+  { id: "awards", label: "Awards" },
+  { id: "skills", label: "Skills" },
+  { id: "contact", label: "Contact" },
+];
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <BlurFade delay={delay}>
-      <div className={`glass-card p-6 md:p-8 ${className}`}>
-        {children}
+    <h2 className="text-xl font-semibold text-foreground mb-6 pb-3 border-b border-warm-border">
+      {children}
+    </h2>
+  );
+}
+
+function ExperienceItem({
+  title,
+  company,
+  period,
+  bullets,
+  href,
+}: {
+  title: string;
+  company: string;
+  period: string;
+  bullets: readonly string[];
+  href?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="py-4 border-b border-warm-border last:border-0">
+      <button
+        onClick={() => setOpen(!open)}
+        className="w-full text-left group"
+      >
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="font-medium text-foreground text-sm">{title}</p>
+            <p className="text-muted-foreground text-xs mt-0.5">{company}</p>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0 mt-0.5">
+            <span className="text-xs text-muted-foreground whitespace-nowrap">{period}</span>
+            <ChevronDown
+              className={`size-3.5 text-muted-foreground transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+            />
+          </div>
+        </div>
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
+            className="overflow-hidden"
+          >
+            <ul className="mt-3 space-y-1.5 pl-1">
+              {bullets.map((b, i) => (
+                <li key={i} className="flex items-start gap-2 text-xs text-muted-foreground leading-relaxed">
+                  <span className="mt-1.5 size-1 rounded-full bg-accent-warm flex-shrink-0" />
+                  {b}
+                </li>
+              ))}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function ProjectCard({
+  title,
+  dates,
+  description,
+  technologies,
+  links,
+}: {
+  title: string;
+  dates: string;
+  description: string;
+  technologies: readonly string[];
+  links: readonly { type: string; href: string; icon: React.ReactNode }[];
+}) {
+  return (
+    <div className="p-5 rounded-xl border border-warm-border bg-warm-surface hover:shadow-warm transition-shadow duration-200">
+      <div className="flex items-start justify-between gap-3 mb-2">
+        <h3 className="font-semibold text-foreground text-sm">{title}</h3>
+        <div className="flex gap-2 flex-shrink-0">
+          {links.map((link, i) => (
+            <Link
+              key={i}
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-muted-foreground hover:text-accent-warm transition-colors"
+              title={link.type}
+            >
+              <ExternalLink className="size-3.5" />
+            </Link>
+          ))}
+        </div>
       </div>
-    </BlurFade>
+      <p className="text-xs text-muted-foreground mb-1">{dates}</p>
+      <p className="text-xs text-muted-foreground leading-relaxed mb-3">{description}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {technologies.map((tech) => (
+          <span
+            key={tech}
+            className="px-2 py-0.5 text-xs rounded-full bg-accent-warm/10 text-accent-dark border border-accent-warm/20"
+          >
+            {tech}
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }
 
 export default function Page() {
-  const [aboutExpanded, setAboutExpanded] = useState(false);
-  const [projectsExpanded, setProjectsExpanded] = useState(false);
+  const [activeSection, setActiveSection] = useState<Section>("about");
 
   return (
-    <main className="flex flex-col min-h-[100dvh] py-section-lg space-y-6">
-      {/* Hero Section - Apple-style elegant design */}
-      <section id="hero">
-        <GlassCard delay={BLUR_FADE_DELAY} className="hero-glass overflow-hidden">
-          <div className="w-full py-8 md:py-12">
-            <div className="flex flex-col items-center text-center space-y-8">
-              {/* Avatar with elegant ring */}
-              <BlurFade delay={BLUR_FADE_DELAY * 2}>
-                <div className="relative">
-                  <div className="absolute -inset-1 bg-gradient-to-r from-primary/20 via-primary/40 to-primary/20 rounded-full blur-md"></div>
-                  <Avatar className="relative size-28 md:size-32 border-2 border-white/60 shadow-2xl">
-                    <AvatarImage alt={DATA.name} src={DATA.avatarUrl} />
-                    <AvatarFallback>{DATA.initials}</AvatarFallback>
-                  </Avatar>
+    <main className="min-h-[100dvh] flex flex-col pb-8">
+      {/* ── Header ── */}
+      <header className="pt-10 pb-6 text-center">
+        <Avatar className="size-20 mx-auto mb-4 border-2 border-warm-border shadow-sm">
+          <AvatarImage alt={DATA.name} src={DATA.avatarUrl} />
+          <AvatarFallback className="text-lg font-semibold">{DATA.initials}</AvatarFallback>
+        </Avatar>
+        <h1 className="text-2xl font-bold tracking-tight text-foreground">{DATA.name}</h1>
+        <p className="mt-1.5 text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
+          {DATA.description}
+        </p>
+        {/* Contact row */}
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-4 text-xs text-muted-foreground">
+          <a href={`tel:${DATA.contact.tel}`} className="flex items-center gap-1.5 hover:text-foreground transition-colors">
+            <Phone className="size-3" />
+            {DATA.contact.tel}
+          </a>
+          <a href={`mailto:${DATA.contact.email}`} className="flex items-center gap-1.5 hover:text-foreground transition-colors">
+            <Mail className="size-3" />
+            {DATA.contact.email}
+          </a>
+          <a href={DATA.contact.social.LinkedIn.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-foreground transition-colors">
+            <Linkedin className="size-3" />
+            LinkedIn
+          </a>
+          <a href={DATA.contact.social.GitHub.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1.5 hover:text-foreground transition-colors">
+            <Github className="size-3" />
+            GitHub
+          </a>
+        </div>
+      </header>
+
+      {/* ── Navigation Pills ── */}
+      <nav className="sticky top-0 z-20 bg-background/90 backdrop-blur-md border-b border-warm-border mb-8">
+        <div className="flex overflow-x-auto scrollbar-none py-3 gap-1 px-1 justify-center">
+          {NAV_ITEMS.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setActiveSection(item.id)}
+              className={`flex-shrink-0 px-4 py-1.5 rounded-full text-xs font-medium transition-all duration-200 ${
+                activeSection === item.id
+                  ? "bg-accent-warm text-white shadow-sm"
+                  : "text-muted-foreground hover:text-foreground hover:bg-warm-surface"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </nav>
+
+      {/* ── Section Content ── */}
+      <div className="flex-1 w-full max-w-2xl mx-auto px-4">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={activeSection}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+          >
+            {/* ── About ── */}
+            {activeSection === "about" && (
+              <section>
+                <SectionTitle>About</SectionTitle>
+                <p className="text-sm text-muted-foreground leading-relaxed">
+                  {DATA.summary}
+                </p>
+              </section>
+            )}
+
+            {/* ── Education ── */}
+            {activeSection === "education" && (
+              <section>
+                <SectionTitle>Education</SectionTitle>
+                <div className="space-y-0">
+                  {DATA.education.map((edu) => (
+                    <div key={edu.school + edu.start} className="py-4 border-b border-warm-border last:border-0">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <p className="font-medium text-foreground text-sm">{edu.school}</p>
+                          <p className="text-muted-foreground text-xs mt-0.5">{edu.degree}</p>
+                          <p className="text-muted-foreground text-xs">{edu.location}</p>
+                        </div>
+                        <span className="text-xs text-muted-foreground whitespace-nowrap flex-shrink-0 mt-0.5">
+                          {edu.start} – {edu.end}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              </BlurFade>
+              </section>
+            )}
 
-              {/* Main heading - Apple style large title */}
-              <div className="space-y-4 max-w-3xl">
-                <BlurFadeText
-                  delay={BLUR_FADE_DELAY * 3}
-                  className="text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight bg-gradient-to-b from-foreground via-foreground to-foreground/60 bg-clip-text"
-                  yOffset={8}
-                  text={`Hi, I'm ${DATA.name.split(" ")[0]}.`}
-                />
-              </div>
+            {/* ── Experience ── */}
+            {activeSection === "experience" && (
+              <section>
+                <SectionTitle>Experience</SectionTitle>
+                <div>
+                  {DATA.technicalExperience.map((exp) => (
+                    <ExperienceItem
+                      key={exp.company + exp.start}
+                      title={exp.title}
+                      company={`${exp.company} · ${exp.location}`}
+                      period={`${exp.start} – ${exp.end}`}
+                      bullets={exp.bullets}
+                      href={exp.href}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
 
-              {/* Description - clean and elegant */}
-              <BlurFade delay={BLUR_FADE_DELAY * 5}>
-                <p className="max-w-xl text-lg md:text-xl text-muted-foreground leading-relaxed font-light">
-                  {DATA.description}
-                </p>
-              </BlurFade>
-            </div>
-          </div>
-        </GlassCard>
-      </section>
+            {/* ── Projects ── */}
+            {activeSection === "projects" && (
+              <section>
+                <SectionTitle>Projects</SectionTitle>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {DATA.projects.map((project) => (
+                    <ProjectCard
+                      key={project.title}
+                      title={project.title}
+                      dates={project.dates}
+                      description={project.description}
+                      technologies={project.technologies}
+                      links={project.links.map((l) => ({ type: l.type, href: l.href, icon: l.icon }))}
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
 
-      {/* About Section */}
-      <section id="about">
-        <GlassCard delay={BLUR_FADE_DELAY * 10}>
-          <div className="space-y-content-md">
-            <div className="flex flex-col items-center gap-3">
-              <h2 className="text-2xl font-bold text-center">About.</h2>
-              <button
-                onClick={() => setAboutExpanded(!aboutExpanded)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground bg-white/50 dark:bg-white/10 hover:bg-white/70 dark:hover:bg-white/20 rounded-full transition-all duration-200 backdrop-blur-sm"
-              >
-                {aboutExpanded ? "Hide" : "Read more"}
-                <ChevronDown
-                  className={`w-3.5 h-3.5 transition-transform duration-200 ${aboutExpanded ? "rotate-180" : ""}`}
-                />
-              </button>
-            </div>
+            {/* ── Awards ── */}
+            {activeSection === "awards" && (
+              <section>
+                <SectionTitle>Awards &amp; Honors</SectionTitle>
+                <div>
+                  {DATA.awards.map((award) => (
+                    <div key={award.title} className="py-4 border-b border-warm-border last:border-0">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <p className="font-medium text-foreground text-sm">{award.title}</p>
+                          <p className="text-muted-foreground text-xs mt-0.5">{award.description}</p>
+                        </div>
+                        <span className="text-xs text-muted-foreground whitespace-nowrap flex-shrink-0 mt-0.5">{award.date}</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
 
-            <AnimatePresence>
-              {aboutExpanded && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
-                  className="overflow-hidden"
-                >
-                  <div className="space-y-content-sm pt-2">
-                    <p className="prose max-w-full text-pretty font-sans text-sm text-muted-foreground dark:prose-invert leading-relaxed">
-                      I was born in small village called Kulsary in Kazakhstan. Finished top-1 math school in Kazakhstan. Ranked 1% in class. Passionate about AI, Gambling and Football. 
-                    </p>
-                    <p className="prose max-w-full text-pretty font-sans text-sm text-muted-foreground dark:prose-invert leading-relaxed">
-                    </p>
-                    <p className="prose max-w-full text-pretty font-sans text-sm text-muted-foreground dark:prose-invert leading-relaxed">
-                    </p>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </GlassCard>
-      </section>
+            {/* ── Skills ── */}
+            {activeSection === "skills" && (
+              <section>
+                <SectionTitle>Skills</SectionTitle>
+                <div className="space-y-5">
+                  {DATA.skills.map((skill) => (
+                    <div key={skill.category}>
+                      <p className="text-xs font-semibold text-foreground mb-2 uppercase tracking-wide">{skill.category}</p>
+                      <p className="text-xs text-muted-foreground leading-relaxed">{skill.items}</p>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
 
-      {/* Work Experience Section */}
-      <section id="work">
-        <GlassCard delay={BLUR_FADE_DELAY * 17}>
-          <div className="space-y-6">
-            <h2 className="text-2xl font-bold text-center">Places I Worked At.</h2>
-            <div className="divide-y divide-border/20">
-              {DATA.technicalExperience.map((work, id) => (
-                <BlurFade key={work.company} delay={BLUR_FADE_DELAY * 18 + id * 0.02}>
-                  <TimelineItem
-                    logoUrl={work.logoUrl}
-                    altText={work.company}
-                    title={work.company}
-                    subtitle={work.title}
-                    href={work.href}
-                    badges={work.badges}
-                    period={`${work.start} - ${work.end ?? "Present"}`}
-                    bullets={work.bullets}
-                    isLast={id === DATA.technicalExperience.length - 1}
-                  />
-                </BlurFade>
-              ))}
-            </div>
-          </div>
-        </GlassCard>
-      </section>
-
-      {/* Education Section */}
-      <section id="education">
-        <GlassCard delay={BLUR_FADE_DELAY * 19}>
-          <div className="space-y-6">
-            <h2 className="text-2xl font-bold text-center">Education.</h2>
-            <div className="divide-y divide-border/20">
-              {DATA.education.map((education, id) => (
-                <BlurFade key={education.school} delay={BLUR_FADE_DELAY * 20 + id * 0.02}>
-                  <TimelineItem
-                    logoUrl={education.logoUrl}
-                    altText={education.school}
-                    title={education.school}
-                    subtitle={education.degree}
-                    href={education.href}
-                    period={`${education.start} - ${education.end}`}
-                    isLast={id === DATA.education.length - 1}
-                  />
-                </BlurFade>
-              ))}
-            </div>
-          </div>
-        </GlassCard>
-      </section>
-
-      {/* Tech Stack Section */}
-      <section id="tech-stack">
-        <GlassCard delay={BLUR_FADE_DELAY * 21} className="p-4 md:p-6">
-          <TechStack delay={0} />
-        </GlassCard>
-      </section>
-
-      {/* Projects Section */}
-      <section id="projects">
-        <GlassCard delay={BLUR_FADE_DELAY * 22}>
-          <div className="space-y-6">
-            <div className="flex flex-col items-center justify-center space-y-4 text-center">
-              <div className="space-y-3">
-                <h2 className="text-2xl font-bold text-center">
-                  Check out my latest work.
-                </h2>
-                <p className="text-muted-foreground md:text-lg/relaxed max-w-lg mx-auto">
-                  I&apos;ve worked on a variety of projects, from simple
-                  websites to complex web applications.
-                </p>
-              </div>
-            </div>
-
-            {/* Expand button */}
-            <div className="flex justify-center">
-              <button
-                onClick={() => setProjectsExpanded(!projectsExpanded)}
-                className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-primary bg-primary/10 hover:bg-primary/20 border border-primary/20 rounded-full transition-all duration-200 backdrop-blur-sm"
-              >
-                {projectsExpanded ? "Hide projects" : "View projects"}
-                <ChevronDown
-                  className={`w-4 h-4 transition-transform duration-200 ${projectsExpanded ? "rotate-180" : ""}`}
-                />
-              </button>
-            </div>
-
-            {/* All Projects - Hidden by default */}
-            <AnimatePresence>
-              {projectsExpanded && (
-                <motion.div
-                  initial={{ opacity: 0, height: 0 }}
-                  animate={{ opacity: 1, height: "auto" }}
-                  exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.3, ease: [0.25, 0.1, 0.25, 1] }}
-                  className="overflow-hidden"
-                >
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    {DATA.projects.map((project, id) => (
-                      <BlurFade
-                        key={project.title}
-                        delay={0.05 + id * 0.05}
-                      >
-                        <ProjectCard
-                          href={project.href}
-                          title={project.title}
-                          description={project.description}
-                          dates={project.dates}
-                          tags={project.technologies}
-                          image={project.image}
-                          video={project.video}
-                          links={project.links}
-                        />
-                      </BlurFade>
-                    ))}
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </div>
-        </GlassCard>
-      </section>
-
-      {/* Contact Form Section */}
-      <section id="contact-form">
-        <GlassCard delay={BLUR_FADE_DELAY * 35}>
-          <ContactForm />
-        </GlassCard>
-      </section>
-
-      {/* Contact Section */}
-      <section id="contact">
-        <GlassCard delay={BLUR_FADE_DELAY * 36} className="p-4 md:p-6">
-          <ContactOrbiting delay={0} />
-        </GlassCard>
-      </section>
+            {/* ── Contact ── */}
+            {activeSection === "contact" && (
+              <section>
+                <SectionTitle>Contact</SectionTitle>
+                <div className="space-y-3">
+                  <a
+                    href={`tel:${DATA.contact.tel}`}
+                    className="flex items-center gap-3 p-4 rounded-xl border border-warm-border bg-warm-surface hover:shadow-warm transition-all duration-200 group"
+                  >
+                    <Phone className="size-4 text-accent-warm" />
+                    <div>
+                      <p className="text-xs font-medium text-foreground">Phone</p>
+                      <p className="text-xs text-muted-foreground">{DATA.contact.tel}</p>
+                    </div>
+                  </a>
+                  <a
+                    href={`mailto:${DATA.contact.email}`}
+                    className="flex items-center gap-3 p-4 rounded-xl border border-warm-border bg-warm-surface hover:shadow-warm transition-all duration-200 group"
+                  >
+                    <Mail className="size-4 text-accent-warm" />
+                    <div>
+                      <p className="text-xs font-medium text-foreground">Email</p>
+                      <p className="text-xs text-muted-foreground">{DATA.contact.email}</p>
+                    </div>
+                  </a>
+                  <a
+                    href={DATA.contact.social.LinkedIn.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 p-4 rounded-xl border border-warm-border bg-warm-surface hover:shadow-warm transition-all duration-200 group"
+                  >
+                    <Linkedin className="size-4 text-accent-warm" />
+                    <div>
+                      <p className="text-xs font-medium text-foreground">LinkedIn</p>
+                      <p className="text-xs text-muted-foreground">linkedin.com/in/yernur-kuandykov/</p>
+                    </div>
+                  </a>
+                  <a
+                    href={DATA.contact.social.GitHub.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 p-4 rounded-xl border border-warm-border bg-warm-surface hover:shadow-warm transition-all duration-200 group"
+                  >
+                    <Github className="size-4 text-accent-warm" />
+                    <div>
+                      <p className="text-xs font-medium text-foreground">GitHub</p>
+                      <p className="text-xs text-muted-foreground">github.com/yrnrkv</p>
+                    </div>
+                  </a>
+                </div>
+              </section>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
     </main>
   );
 }
+
